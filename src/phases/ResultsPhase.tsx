@@ -8,10 +8,11 @@ import { play } from '../lib/sound';
 import { Avatar } from '../components/Avatar';
 import { Button, Card } from '../components/ui';
 import { Spinner } from '../App';
+import { AnswerGrid } from './shared';
 
 export function ResultsPhase({ data, roomId, me, isOwner, run }: PhaseProps) {
   const { d, lang } = useI18n();
-  const { reveal, state } = data;
+  const { reveal, state, answers } = data;
   const myPoints = reveal?.points?.find((p) => p.user_id === me)?.points ?? 0;
 
   useEffect(() => {
@@ -30,6 +31,24 @@ export function ResultsPhase({ data, roomId, me, isOwner, run }: PhaseProps) {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
+      {/* who had the different question, by name */}
+      <Card className="border-orange-400/50 bg-orange-500/15 p-4 text-center">
+        <div className="mb-2 text-sm font-bold text-orange-200">
+          🕵️ {reveal.different_ids.length > 1 ? d.theDifferentWere : d.theDifferentWas}
+        </div>
+        <div className="flex flex-wrap justify-center gap-4">
+          {reveal.different_ids.map((id) => {
+            const p = players.find((x) => x.user_id === id);
+            return (
+              <div key={id} className="flex items-center gap-2">
+                <Avatar avatar={p?.avatar ?? '❔|0'} size={44} />
+                <span className="text-2xl font-black" dir="auto">{p?.name ?? '—'}</span>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
       <div className="grid gap-3 sm:grid-cols-2">
         <Card className="p-4">
           <div className="mb-1 text-xs font-bold uppercase tracking-wider text-violet-300">👥 {d.normalQuestion}</div>
@@ -49,6 +68,13 @@ export function ResultsPhase({ data, roomId, me, isOwner, run }: PhaseProps) {
           </div>
         ))}
       </div>
+
+      {answers.length > 0 && (
+        <div>
+          <h3 className="mb-2 text-lg font-extrabold">📝 {d.whoAnsweredWhat}</h3>
+          <AnswerGrid answers={answers} players={players} highlight={new Set(reveal.different_ids)} />
+        </div>
+      )}
 
       <Card className="p-4">
         <h3 className="mb-3 text-lg font-extrabold">🏆 {d.leaderboard}</h3>

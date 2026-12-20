@@ -47,6 +47,7 @@ export function AnswerGrid({ answers, players, highlight }: { answers: Answer[];
               {(author || a.mine) && (
                 <div className="text-[11px] font-bold text-white/50" dir="auto">{a.mine ? d.yourAnswer : author?.name}</div>
               )}
+              {hot && <div className="mb-0.5 inline-block rounded-full bg-orange-400/25 px-2 text-[11px] font-black text-orange-200">🕵️ {d.differentBadge}</div>}
               <div className={`break-words text-lg font-bold ${a.text ? '' : 'text-white/35 italic'}`} dir="auto">
                 {a.text ?? d.noAnswer}
               </div>

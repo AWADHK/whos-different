@@ -95,7 +95,8 @@ try {
     const s = await rpc(u1, 'update_settings', [room, JSON.stringify({ mode: 'hack', rounds: 999, answer_time: 'x', categories: ['food', 'nope'] })]);
     assert.equal(s.mode, 'classic'); assert.equal(s.rounds, 20); assert.equal(s.answer_time, 45);
     assert.deepEqual(s.categories, ['food']);
-    await rpc(u1, 'update_settings', [room, JSON.stringify({ mode: 'classic', rounds: 2 })]);
+    assert.equal(s.anonymous_answers, false); // names on answers by default
+    await rpc(u1, 'update_settings', [room, JSON.stringify({ mode: 'classic', rounds: 2, anonymous_answers: true })]);
   });
   await test('only the owner can change settings', () => expectErr(rpc(u2, 'update_settings', [room, '{}']), 'NOT_OWNER'));
 
@@ -177,6 +178,13 @@ try {
     assert.equal(a.filter((x) => x.mine).length, 1);
     assert.equal(a.filter((x) => x.user_id && x.user_id !== u2).length, 0);
     assert.deepEqual(a.map((x) => x.text).sort(), ['Banana', 'Carrot', 'Grapes', 'Mango']);
+  });
+  await test('with names on (the default), everyone sees who wrote what', async () => {
+    await rpc(u1, 'update_settings', [room, JSON.stringify({ mode: 'classic', rounds: 2 })]).catch(() => {}); // not allowed mid-game
+    await q(`update public.rooms set settings = jsonb_set(settings, '{anonymous_answers}', 'false') where id = $1`, [room]);
+    const a = await rpc(u2, 'get_answers', [room]);
+    assert.equal(a.filter((x) => x.user_id).length, 4);
+    await q(`update public.rooms set settings = jsonb_set(settings, '{anonymous_answers}', 'true') where id = $1`, [room]);
   });
   await test('chat works in discussion, with a rate limit', async () => {
     await rpc(u2, 'send_chat', [room, 'who said carrot?']);

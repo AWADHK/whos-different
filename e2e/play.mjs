@@ -106,7 +106,12 @@ try {
     for (const p of all) await p.page.getByText('Watermelon').waitFor({ timeout: 10000 });
   });
 
-  await step('discussion: anonymous answers + live chat between browsers', async () => {
+  await step('discussion: each answer shows who wrote it', async () => {
+    const card = host.page.locator('main div.rounded-2xl', { hasText: 'Watermelon' }).last();
+    await card.getByText('Shams').waitFor({ timeout: 5000 });
+  });
+
+  await step('discussion: live chat between browsers', async () => {
     await dsk.page.locator('input[placeholder="Say something…"]').last().fill('Who wrote Carrots? 🤔');
     await dsk.page.keyboard.press('Enter');
     await host.page.getByRole('button', { name: /الدردشة/ }).click();
@@ -147,6 +152,11 @@ try {
 
   await step('results show both questions and the leaderboard on every screen', async () => {
     for (const p of all) await p.page.getByText(lang(p) === 'en' ? "Everyone's question" : 'سؤال الجميع').waitFor({ timeout: 30000 });
+    // the different player is named at the top, and the answers list shows who wrote what
+    await host.page.getByText('المختلف كان…').waitFor({ timeout: 5000 });
+    await host.page.getByText('مين جاوب وش').waitFor({ timeout: 5000 });
+    await b.page.getByText('Who answered what').waitFor({ timeout: 5000 });
+    await host.page.getByText('🕵️ السؤال المختلف').first().waitFor({ timeout: 5000 });
     await host.page.waitForTimeout(800);
     await shot(host, 'results-ar');
     await shot(dsk, 'results-desktop-en');

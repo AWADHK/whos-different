@@ -70,7 +70,7 @@ Put the printed `API_URL` and publishable/anon key in `.env.local`.
 | Lobby | Room code + invite link, players, settings, chat. Host can kick and start. | – |
 | Question | Each player sees **only their own** question. | 7s (host can skip) |
 | Answer | Everyone writes one answer. Moves on as soon as all have answered. | 15–180s |
-| Discussion | Answers shown shuffled and **without names** (configurable), plus chat. | 20–300s (host can skip) |
+| Discussion | Answers shown shuffled, each with the name of who wrote it (the host can hide names), plus chat. | 20–300s (host can skip) |
 | Voting | Vote for 1 player (2 in Double Trouble). Moves on when all voted. | 15–120s |
 | Reveal | Vote bars, the different player(s) revealed: caught or escaped. The different player gets a bonus guess: pick the others' question out of 4. | up to 25s |
 | Results | Both questions, the guess result, points this round, leaderboard. | 15s (host can skip) |
@@ -99,7 +99,7 @@ Supabase (Postgres + Auth anonymous + Realtime)
 ```
 
 - **No trusted client.** Tables have no insert/update/delete rights for users; all writes are `security definer` functions (`create_room`, `join_room`, `start_game`, `submit_answer`, `cast_vote`, `submit_guess`, `advance_phase`, `kick_player`, …) that check the caller, the room phase and the rules.
-- **Secrets stay secret.** Questions, who is different and the answers live in the private schema. `get_my_round` returns only *your* question and never tells you whether you're different until the reveal. Answers are returned shuffled with a per-round salted key, without names. The different player cannot see the normal question during the bonus guess. The question list itself is never sent to the browser.
+- **Secrets stay secret.** Questions, who is different and the answers live in the private schema. `get_my_round` returns only *your* question and never tells you whether you're different until the reveal. Answers are returned shuffled with a per-round salted key; names are attached only when the room shows names or the round is revealed. The different player cannot see the normal question during the bonus guess. The question list itself is never sent to the browser.
 - **One answer / one vote** per player is enforced in the database (`… where answer is null`), so even simultaneous requests count once.
 - **Host-only:** start, settings, kick, skip, end game. If the host leaves or is offline 60s+, the room passes to another player.
 - **Timers without a server process:** the phase end time is stored in the room. When a client's timer hits zero it calls `advance_phase(room, phase, round)`; the server checks its own clock and the expected phase under a row lock, so with 15 clients calling at once the game moves exactly once. Answer and voting phases also end early when everyone is done.
